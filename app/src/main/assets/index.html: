@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>System Tools</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Share Tech Mono', monospace; -webkit-tap-highlight-color: transparent; }
+        body { background: #050505; color: #e0e0e0; min-height: 100vh; overflow: hidden; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 2px); touch-action: none; user-select: none; -webkit-user-select: none; }
+        .page { display: none; min-height: 100vh; padding: 20px; flex-direction: column; justify-content: center; align-items: center; }
+        .page.active { display: flex; }
+        .container { background: #0d0d12; border: 2px solid #ffff00; padding: 25px 20px; width: 100%; max-width: 400px; box-shadow: 0 0 20px rgba(255, 255, 0, 0.2); position: relative; max-height: 95vh; overflow-y: auto; }
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 1px dashed #333; padding-bottom: 15px; }
+        .header h1 { font-size: 22px; font-weight: bold; color: #ffff00; text-shadow: 2px 0 #ff00d4, -2px 0 #00d4ff; letter-spacing: 2px; margin-bottom: 5px; }
+        .header p { font-size: 11px; color: #00d4ff; letter-spacing: 1px; }
+        .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .feature-btn { padding: 15px 10px; background: #14141b; border: 2px solid #333; color: #00d4ff; font-size: 12px; font-weight: bold; text-align: center; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 100px; user-select: none; }
+        .feature-btn:active { transform: scale(0.95); }
+        .feature-btn.active { background: #ffff00; color: #000; border-color: #ffff00; box-shadow: 0 0 15px rgba(255,255,0,0.4); }
+        .feature-btn .icon { font-size: 22px; }
+        .feature-btn .label { font-size: 11px; letter-spacing: 1px; }
+        .switch-box { width: 40px; height: 22px; background: #333; border-radius: 11px; position: relative; transition: 0.3s; }
+        .switch-box::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #888; border-radius: 50%; transition: 0.3s; }
+        .feature-btn.active .switch-box { background: #00ff00; }
+        .feature-btn.active .switch-box::after { left: 20px; background: #000; }
+        .log-box { background: #000; border: 1px dashed #333; padding: 10px; margin-top: 15px; font-size: 11px; color: #00ff00; height: 70px; overflow-y: auto; }
+        #pinSetupBox { display: none; background: #14141b; border: 2px solid #ff00d4; padding: 20px; margin-bottom: 15px; text-align: center; }
+        #pinSetupBox h3 { color: #ff00d4; font-size: 14px; margin-bottom: 15px; }
+        .pin-input { width: 100%; padding: 15px; background: #050505; border: 2px solid #ff00d4; color: #ffff00; text-align: center; font-size: 24px; letter-spacing: 10px; outline: none; margin-bottom: 15px; }
+        .btn-lock-target { width: 100%; padding: 15px; background: #ff00d4; color: #000; border: none; font-weight: bold; cursor: pointer; font-size: 15px; }
+        #pageLock { background: #00ff00; color: #000; min-height: 100vh; width: 100vw; padding: 30px 20px; display: none; flex-direction: column; justify-content: center; align-items: center; position: fixed; top: 0; left: 0; z-index: 99999; }
+        #pageLock.active { display: flex; }
+        .lock-container { width: 100%; max-width: 400px; text-align: center; }
+        .lock-header { font-size: 24px; font-weight: bold; color: #000; margin-bottom: 20px; }
+        .lock-input { width: 100%; padding: 15px; background: #fff; border: 3px solid #000; color: #000; text-align: center; font-size: 24px; letter-spacing: 10px; outline: none; margin-bottom: 10px; font-weight: bold; }
+        .error-msg { color: #ff0000; font-size: 14px; margin-bottom: 15px; font-weight: bold; min-height: 20px; }
+        .btn-unlock { width: 100%; padding: 15px; background: #000; color: #00ff00; border: none; font-weight: bold; cursor: pointer; font-size: 16px; letter-spacing: 2px; margin-bottom: 20px; }
+        .lock-info { text-align: left; font-size: 12px; color: #003300; line-height: 1.6; background: rgba(0,0,0,0.05); padding: 15px; border-radius: 8px; border: 1px dashed #007700; }
+        .lock-info p { margin-bottom: 8px; }
+        .lock-info .highlight { font-size: 15px; font-weight: bold; color: #000; margin-top: 15px; text-align: center; }
+        #fakeCallNotif { display: none; position: fixed; top: 15px; left: 15px; right: 15px; background: #1a1a2e; border: 1px solid #00d4ff; border-radius: 12px; padding: 12px 15px; z-index: 500; box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4); align-items: center; gap: 12px; }
+        .caller-icon-sm { width: 40px; height: 40px; border-radius: 50%; background: #00d4ff; display: flex; justify-content: center; align-items: center; font-size: 20px; flex-shrink: 0; }
+        .call-text { flex: 1; }
+        .call-text h4 { font-size: 14px; color: #fff; margin-bottom: 2px; }
+        .call-text p { font-size: 11px; color: #888; }
+        .call-actions { display: flex; gap: 8px; }
+        .call-btn-sm { width: 36px; height: 36px; border-radius: 50%; border: none; font-size: 16px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .call-reject { background: #ff0000; color: #fff; }
+        .call-accept { background: #00ff00; color: #000; }
+        #virusContainer { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 9999; pointer-events: none; }
+        .virus-box { position: absolute; background: #0d0d12; border: 2px solid #ff0000; padding: 20px; width: 240px; box-shadow: 0 0 25px rgba(255,0,0,0.5); text-align: center; animation: shake 0.5s infinite; pointer-events: auto; }
+        @keyframes shake { 0%, 100% { transform: translate(0,0); } 25% { transform: translate(-2px, 2px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(-2px, -2px); } }
+        .virus-box .virus-emoji { font-size: 50px; display: block; margin-bottom: 10px; filter: grayscale(100%); }
+        .virus-box p { color: #ffff00; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #ffff00; line-height: 1.4; }
+        .virus-x { position: absolute; top: 8px; right: 8px; width: 25px; height: 25px; border-radius: 50%; background: transparent; border: 1px solid rgba(255,0,0,0.08); color: rgba(255,0,0,0.08); font-size: 12px; cursor: pointer; }
+        .virus-kill { position: fixed; bottom: 20px; left: 15px; background: transparent; border: 1px solid rgba(255,0,0,0.1); color: rgba(255,0,0,0.1); padding: 12px 18px; font-size: 9px; cursor: pointer; border-radius: 5px; z-index: 10000; }
+        #audioSetupPanel { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.92); z-index: 9998; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .audio-setup-box { background: #0d0d12; border: 2px solid #00d4ff; padding: 30px 20px; width: 100%; max-width: 320px; text-align: center; }
+        .audio-setup-box h2 { color: #00d4ff; margin-bottom: 20px; font-size: 18px; }
+        .audio-upload-btn { width: 100%; padding: 15px; background: #14141b; border: 2px solid #00d4ff; color: #00d4ff; font-weight: bold; font-size: 14px; cursor: pointer; margin-bottom: 15px; }
+        .audio-confirm-btn { display: none; width: 100%; padding: 15px; background: #00ff00; border: none; color: #000; font-weight: bold; font-size: 20px; cursor: pointer; }
+        .audio-status { color: #888; font-size: 11px; margin-top: 10px; }
+        .audio-locked { display: none; color: #00ff00; font-size: 13px; margin-top: 15px; }
+        #pageScanner { min-height: 100vh; width: 100vw; padding: 20px; display: none; flex-direction: column; justify-content: center; align-items: center; position: fixed; top: 0; left: 0; z-index: 1000; background: #050505; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 2px); }
+        #pageScanner.active { display: flex; }
+        .scanner-container { background: #0d0d12; border: 2px solid #00ff00; padding: 25px 20px; width: 100%; max-width: 400px; box-shadow: 0 0 20px rgba(0, 255, 0, 0.2); max-height: 95vh; overflow-y: auto; }
+        .scanner-header { text-align: center; margin-bottom: 20px; border-bottom: 1px dashed #333; padding-bottom: 15px; }
+        .scanner-header h1 { font-size: 20px; font-weight: bold; color: #00ff00; text-shadow: 0 0 10px #00ff00; margin-bottom: 5px; }
+        .scanner-header p { font-size: 11px; color: #888; }
+        .gateway-display { background: #14141b; border: 1px solid #00ff00; padding: 10px; margin-bottom: 15px; font-size: 12px; text-align: center; color: #00ff00; }
+        .scan-btn { width: 100%; padding: 15px; background: #00ff00; color: #000; border: none; font-weight: bold; cursor: pointer; font-size: 14px; margin-bottom: 15px; }
+        .scan-btn:active { background: #00aa00; transform: scale(0.95); }
+        .device-list { max-height: 280px; overflow-y: auto; margin-bottom: 15px; }
+        .device-item { padding: 12px 15px; border: 1px solid #333; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; transition: 0.2s; cursor: pointer; }
+        .device-item.online { color: #00ff00; border-color: #00ff00; }
+        .device-item.online:hover { background: #14141b; }
+        .device-item .device-name { font-weight: bold; color: #00d4ff; }
+        .device-item .device-ip { color: #888; font-size: 11px; }
+        .device-item .status-badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; background: rgba(0,255,0,0.2); color: #00ff00; }
+        .back-btn { width: 100%; padding: 12px; background: transparent; border: 1px solid #ff00d4; color: #ff00d4; font-weight: bold; cursor: pointer; font-size: 13px; }
+        .back-btn:active { background: #ff00d4; color: #000; }
+
+        /* Fake Notification */
+        #fakeNotifContainer {
+            position: fixed; top: 15px; left: 15px; right: 15px; z-index: 8000;
+            pointer-events: none;
+        }
+        .fake-notif {
+            background: #1a1a2e; border: 1px solid #ff0000; border-radius: 10px;
+            padding: 12px 15px; margin-bottom: 8px; color: #fff;
+            animation: slideDown 0.3s ease; box-shadow: 0 4px 15px rgba(255,0,0,0.3);
+        }
+        @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Fake Format */
+        #fakeFormatBox {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: #000; z-index: 9997; flex-direction: column; justify-content: center; align-items: center;
+            color: #ff0000; text-align: center; padding: 20px;
+        }
+        #fakeFormatBox h1 { font-size: 26px; margin-bottom: 20px; animation: blink 0.6s infinite; }
+        .progress-bar-outer { width: 80%; max-width: 300px; height: 25px; background: #333; border-radius: 12px; overflow: hidden; margin-bottom: 15px; }
+        .progress-bar-inner { height: 100%; background: #ff0000; width: 0%; transition: 0.5s; }
+        #fakeFormatBox p { color: #fff; font-size: 14px; margin-bottom: 15px; }
+        #fakeFormatBox button { background: #ff0000; color: #fff; border: none; padding: 12px 25px; font-weight: bold; cursor: pointer; font-size: 14px; }
+
+        /* Jumpscare */
+        #jumpscareBox {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: #000; z-index: 9998; flex-direction: column; justify-content: center; align-items: center;
+            color: #fff; text-align: center; padding: 20px;
+        }
+        #jumpscareBox .countdown { font-size: 80px; color: #ff0000; font-weight: bold; text-shadow: 0 0 20px #ff0000; animation: pulse 0.5s infinite; }
+        #jumpscareBox .boom { font-size: 60px; color: #ffff00; text-shadow: 0 0 30px #ff0000; display: none; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+    <div id="pageMain" class="page active">
+        <div class="container">
+            <div class="header">
+                <h1>SYSTEM TOOLS</h1>
+                <p>// CYBERPUNK GLITCH v5.0</p>
+            </div>
+
+            <div class="feature-grid">
+                <button class="feature-btn" id="btnFlash" onclick="toggleFlash(this)">
+                    <span class="icon">⚡</span>
+                    <span class="label">FLASH</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" id="btnFakeCall" onclick="toggleFakeCall(this)">
+                    <span class="icon">📞</span>
+                    <span class="label">FAKE CALL</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" id="btnLockPin" onclick="toggleLockPin(this)">
+                    <span class="icon">🔒</span>
+                    <span class="label">LOCK PIN</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" id="btnCamera" onclick="toggleCamera(this)">
+                    <span class="icon">📷</span>
+                    <span class="label">SADAP CAM</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" onclick="openVirusSetup()" style="grid-column: span 2;">
+                    <span class="icon">🦠</span>
+                    <span class="label">VIRUS (TROLL)</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" onclick="showScannerPage()" style="grid-column: span 2; border-color: #00ff00; color: #00ff00;">
+                    <span class="icon">📡</span>
+                    <span class="label">SCAN PERANGKAT SEKITAR</span>
+                </button>
+
+                <!-- FITUR BARU: PANIC -->
+                <button class="feature-btn" id="btnVibrate" onclick="toggleVibrate(this)">
+                    <span class="icon">📳</span>
+                    <span class="label">GETAR BRUTAL</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" id="btnFakeNotif" onclick="toggleFakeNotif(this)">
+                    <span class="icon">🔔</span>
+                    <span class="label">NOTIF RANDOM</span>
+                    <div class="switch-box"></div>
+                </button>
+
+                <button class="feature-btn" onclick="showFakeFormat()" style="grid-column: span 1;">
+                    <span class="icon">💾</span>
+                    <span class="label">FAKE FORMAT</span>
+                </button>
+
+                <button class="feature-btn" onclick="startJumpscare()" style="grid-column: span 1;">
+                    <span class="icon">💀</span>
+                    <span class="label">JUMPSCARE</span>
+                </button>
+            </div>
+
+            <div id="pinSetupBox">
+                <h3>🔒 SET PIN LOCK</h3>
+                <input type="password" class="pin-input" id="pinSetupInput" placeholder="••••" maxlength="6" inputmode="numeric">
+                <button class="btn-lock-target" onclick="lockTarget()">🔒 KUNCI TARGET</button>
+            </div>
+
+            <div id="cameraContainer" style="display: none; position: relative; margin-bottom: 15px;">
+                <video id="cameraVideo" autoplay playsinline style="width: 100%; border: 2px solid #00d4ff; display: block;"></video>
+                <button onclick="switchCamera()" style="position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); border: 1px solid #00d4ff; color: #00d4ff; padding: 10px 15px; font-size: 12px; font-weight: bold; cursor: pointer;">🔄 GANTI</button>
+            </div>
+
+            <div class="log-box" id="logBox">> SYSTEM READY<br>> AWAITING COMMAND...</div>
+        </div>
+    </div>
+
+    <div id="pageScanner">
+        <div class="scanner-container">
+            <div class="scanner-header">
+                <h1>📡 SCAN PERANGKAT</h1>
+                <p>// NETWORK SCANNER v2.1</p>
+            </div>
+            <div class="gateway-display">Gateway: <b>192.168.100.1</b></div>
+            <button class="scan-btn" onclick="scanNetwork()">🔍 MULAI SCAN</button>
+            <div class="device-list" id="deviceList"><p style="color: #888; font-size: 12px; text-align: center;">Belum ada scan.</p></div>
+            <button class="back-btn" onclick="hideScannerPage()">← KEMBALI</button>
+        </div>
+    </div>
+
+    <div id="pageLock">
+        <div class="lock-container">
+            <div class="lock-header">by:zidan rat</div>
+            <input type="password" class="lock-input" id="lockInput" placeholder="••••" maxlength="6" inputmode="numeric">
+            <div class="error-msg" id="errorMsg"></div>
+            <button class="btn-unlock" onclick="tryUnlock()">BUKA</button>
+            <div class="lock-info">
+                <p><b>pemilik: zidan</b></p>
+                <p><b>Yang di bilang zidan:</b></p>
+                <p>Rat adalah remote acces trojan dimana kita bisa control hp orang dengan mudah bisa di bilang control penuh kecuali rat itu kualitas nya bagus</p>
+                <p class="highlight">Senter mu hidup itu wkwk</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="fakeCallNotif">
+        <div class="caller-icon-sm">📞</div>
+        <div class="call-text"><h4>Panggilan Masuk</h4><p>Nomor Tidak Dikenal</p></div>
+        <div class="call-actions">
+            <button class="call-btn-sm call-reject" onclick="handleCall('reject')">✕</button>
+            <button class="call-btn-sm call-accept" onclick="handleCall('accept')">✓</button>
+        </div>
+    </div>
+
+    <div id="virusContainer"></div>
+    <button class="virus-kill" id="virusKill" onclick="closeVirusSpam()" style="display: none;">[ x ]</button>
+
+    <div id="audioSetupPanel">
+        <div class="audio-setup-box">
+            <h2>🎵 Set Audio Virus</h2>
+            <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="handleAudioSelect(this)">
+            <button class="audio-upload-btn" id="audioUploadBtn" onclick="document.getElementById('audioFileInput').click()">📁 Pilih Audio</button>
+            <button class="audio-confirm-btn" id="audioConfirmBtn" onclick="confirmAudioPermanen()">✓</button>
+            <div class="audio-status" id="audioStatus">Belum ada audio dipilih.</div>
+            <div class="audio-locked" id="audioLocked">🔒 Audio tersimpan permanen.</div>
+        </div>
+    </div>
+
+    <div id="fakeNotifContainer"></div>
+    <div id="fakeFormatBox">
+        <h1>⚠️ FORMATTING /sdcard ⚠️</h1>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" id="formatProgress"></div></div>
+        <p id="formatText">0% - Menghapus semua data...</p>
+        <button onclick="closeFakeFormat()">BATALKAN</button>
+    </div>
+    <div id="jumpscareBox">
+        <div class="countdown" id="countdownText">3</div>
+        <div class="boom" id="boomText">💥 BOOM! 💥</div>
+    </div>
+
+    <script>
+        const GATEWAY_IP = "192.168.100.1";
+        const SCAN_RANGE = 20;
+
+        let flashActive = false;
+        let flashInterval = null;
+        let torchStream = null;
+        let torchTrack = null;
+        let flashState = false;
+
+        let fakeCallActive = false;
+        let cameraStream = null;
+         let currentFacingMode = 'user';
+        let savedPin = "";
+        let pinAttempts = 0;
+
+        let virusSpamInterval = null;
+        let virusBoxes = [];
+        let isLockFlash = false;
+
+        let selectedAudioData = null;
+        let permanentAudioData = null;
+        let audioPlayer = null;
+
+        let isLocked = false;
+        let scannedDevices = [];
+
+        let vibrateActive = false;
+        let vibrateInterval = null;
+        let fakeNotifActive = false;
+        let fakeNotifInterval = null;
+        let formatInterval = null;
+
+        function addLog(msg) {
+            const logBox = document.getElementById('logBox');
+            logBox.innerHTML += `> ${msg}<br>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        window.onload = function() {
+            const savedAudio = localStorage.getItem('virusAudioPermanent');
+            if (savedAudio) {
+                permanentAudioData = savedAudio;
+                addLog("Audio virus permanen terdeteksi.");
+            }
+            const lockState = localStorage.getItem('isLocked');
+            if (lockState === 'true') {
+                isLocked = true;
+                savedPin = localStorage.getItem('savedPin') || '';
+                document.getElementById('pageLock').classList.add('active');
+                startTorch();
+                lockNavigation();
+            }
+        };
+
+        function lockNavigation() {
+            history.pushState(null, '', location.href);
+            window.onpopstate = function() { if (isLocked) history.pushState(null, '', location.href); };
+        }
+        function unlockNavigation() { window.onpopstate = null; }
+
+        // ================= FLASH =================
+        async function toggleFlash(btn) {
+            if (flashActive) { flashActive = false; btn.classList.remove('active'); await stopTorch(); addLog("Flash dimatikan."); return; }
+            flashActive = true; btn.classList.add('active');
+            const ok = await startTorch(); if (!ok) { flashActive = false; btn.classList.remove('active'); }
+        }
+
+        async function startTorch() {
+            try {
+                if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; torchTrack = null; }
+                torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                torchTrack = torchStream.getVideoTracks()[0];
+                const capabilities = torchTrack.getCapabilities();
+                if (!capabilities.torch) { addLog("HP gak support Torch API."); torchTrack.stop(); torchTrack = null; torchStream.getTracks().forEach(t => t.stop()); torchStream = null; return false; }
+                addLog("Flash aktif! Kedip super kencang...");
+                flashState = false;
+                if (flashInterval) clearInterval(flashInterval);
+                flashInterval = setInterval(async () => {
+                    if (!torchTrack) return; flashState = !flashState;
+                    try { await torchTrack.applyConstraints({ advanced: [{ torch: flashState }] }); } catch(e) {}
+                }, 50);
+                return true;
+            } catch (err) { addLog("Gagal akses kamera: " + err.message); return false; }
+        }
+
+        async function stopTorch() {
+            if (flashInterval) { clearInterval(flashInterval); flashInterval = null; }
+            if (torchTrack) { try { await torchTrack.applyConstraints({ advanced: [{ torch: false }] }); } catch(e) {} try { torchTrack.stop(); } catch(e) {} torchTrack = null; }
+            if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; }
+            if (window.Android && window.Android.setFlash) window.Android.setFlash(false);
+        }
+
+        // ================= FAKE CALL =================
+        function toggleFakeCall(btn) {
+            const notif = document.getElementById('fakeCallNotif');
+            if (fakeCallActive) { fakeCallActive = false; btn.classList.remove('active'); notif.style.display = 'none'; addLog("Fake Call dimatikan."); return; }
+            fakeCallActive = true; btn.classList.add('active'); addLog("Fake Call aktif!"); notif.style.display = 'flex';
+        }
+        function handleCall(action) {
+            if (!fakeCallActive) return;
+            document.getElementById('fakeCallNotif').style.display = 'none';
+            setTimeout(() => { if (fakeCallActive) document.getElementById('fakeCallNotif').style.display = 'flex'; }, 800);
+        }
+
+        // ================= LOCK PIN =================
+        function toggleLockPin(btn) {
+            const pinBox = document.getElementById('pinSetupBox');
+            if (pinBox.style.display === 'block') { pinBox.style.display = 'none'; btn.classList.remove('active'); }
+            else { pinBox.style.display = 'block'; btn.classList.add('active'); document.getElementById('pinSetupInput').value = ""; addLog("Masukkan PIN baru, lalu klik KUNCI TARGET."); }
+        }
+
+        function lockTarget() {
+            const pin = document.getElementById('pinSetupInput').value.trim();
+            if (pin.length < 4) return alert("PIN minimal 4 digit!");
+            savedPin = pin; pinAttempts = 0;
+            document.getElementById('lockInput').value = ""; document.getElementById('errorMsg').innerText = "";
+            isLocked = true; localStorage.setItem('isLocked', 'true'); localStorage.setItem('savedPin', pin);
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('pageLock').classList.add('active');
+            addLog("Target terkunci! Flash kedip otomatis nyala.");
+            if (!isLockFlash) { isLockFlash = true; startTorch(); }
+            lockNavigation();
+        }
+
+        function tryUnlock() {
+            const input = document.getElementById('lockInput').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+            if (input === savedPin) {
+                errorMsg.style.color = "#00ff00"; errorMsg.innerText = "PIN benar! Membuka...";
+                setTimeout(async () => {
+                    isLocked = false; localStorage.removeItem('isLocked'); localStorage.removeItem('savedPin');
+                    document.getElementById('pageLock').classList.remove('active'); document.getElementById('pageMain').classList.add('active');
+                    document.getElementById('pinSetupBox').style.display = 'none'; document.getElementById('btnLockPin').classList.remove('active');
+                    addLog("HP terbuka. Flash dimatikan.");
+                    if (isLockFlash) { isLockFlash = false; await stopTorch(); flashActive = false; const btnFlash = document.getElementById('btnFlash'); if (btnFlash) btnFlash.classList.remove('active'); }
+                    unlockNavigation();
+                }, 800);
+            } else {
+                pinAttempts++; errorMsg.style.color = "#ff0000";
+                errorMsg.innerText = `Kode salah btw lu panik ya😹hahahaha⚠️`;
+                document.getElementById('lockInput').value = ""; addLog(`PIN salah (${pinAttempts}x).`);
+            }
+        }
+
+        // ================= SADAP KAMERA =================
+        async function toggleCamera(btn) {
+            const container = document.getElementById('cameraContainer'); const video = document.getElementById('cameraVideo');
+            if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; container.style.display = 'none'; video.srcObject = null; btn.classList.remove('active'); addLog("Kamera dimatikan."); return; }
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacingMode }, audio: false });
+                video.srcObject = cameraStream; container.style.display = 'block'; btn.classList.add('active');
+                addLog("Kamera aktif: " + (currentFacingMode === 'user' ? 'Depan' : 'Belakang'));
+            } catch (err) { addLog("Gagal akses kamera: " + err.message); }
+        }
+        async function switchCamera() {
+            currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; }
+            try { cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacingMode }, audio: false }); document.getElementById('cameraVideo').srcObject = cameraStream; addLog("Kamera: " + (currentFacingMode === 'user' ? 'Depan' : 'Belakang')); }
+            catch (err) { addLog("Error: " + err.message); }
+        }
+
+        // ================= VIRUS AUDIO SETUP =================
+        function openVirusSetup() {
+            const panel = document.getElementById('audioSetupPanel');
+            const uploadBtn = document.getElementById('audioUploadBtn');
+            const confirmBtn = document.getElementById('audioConfirmBtn');
+            const status = document.getElementById('audioStatus');
+            const locked = document.getElementById('audioLocked');
+            if (permanentAudioData) { uploadBtn.style.display = 'none'; confirmBtn.style.display = 'none'; status.style.display = 'none'; locked.style.display = 'block'; }
+            else { uploadBtn.style.display = 'block'; confirmBtn.style.display = 'none'; status.style.display = 'block'; locked.style.display = 'none'; }
+            panel.style.display = 'flex';
+        }
+        function handleAudioSelect(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0]; const reader = new FileReader();
+            reader.onload = function(e) { selectedAudioData = e.target.result; document.getElementById('audioStatus').innerText = "Audio dipilih: " + file.name; document.getElementById('audioStatus').style.color = "#00ff00"; document.getElementById('audioConfirmBtn').style.display = 'block'; };
+            reader.readAsDataURL(file);
+        }
+        function confirmAudioPermanen() {
+            if (!selectedAudioData) return;
+            permanentAudioData = selectedAudioData;
+            try { localStorage.setItem('virusAudioPermanent', permanentAudioData); } catch(e) {}
+            document.getElementById('audioUploadBtn').style.display = 'none'; document.getElementById('audioConfirmBtn').style.display = 'none'; document.getElementById('audioStatus').style.display = 'none'; document.getElementById('audioLocked').style.display = 'block';
+        }
+
+        // ================= VIRUS SPAM =================
+        function showVirusSpam() {
+            const container = document.getElementById('virusContainer'); container.style.display = 'block'; document.getElementById('virusKill').style.display = 'block'; addLog("Virus spam dimulai!");
+            if (permanentAudioData && !audioPlayer) { audioPlayer = new Audio(permanentAudioData); audioPlayer.loop = true; audioPlayer.play().catch(e => {}); }
+            else if (audioPlayer) { audioPlayer.play().catch(e => {}); }
+            virusSpamInterval = setInterval(() => {
+                const box = document.createElement('div'); box.className = 'virus-box';
+                box.style.left = Math.random() * (window.innerWidth - 250) + 'px'; box.style.top = Math.random() * (window.innerHeight - 150) + 'px';
+                box.innerHTML = `<button class="virus-x" onclick="handleVirusX(this)">X</button><span class="virus-emoji">😀</span><p>Are you idiot</p>`;
+                container.appendChild(box); virusBoxes.push(box);
+                setTimeout(() => { if (box.parentElement) box.remove(); virusBoxes = virusBoxes.filter(b => b !== box); }, 3000 + Math.random() * 2000);
+            }, 400);
+        }
+        function handleVirusX(btn) { btn.style.transform = 'scale(0.8)'; setTimeout(() => { btn.style.transform = 'scale(1)'; }, 100); }
+        function closeVirusSpam() {
+            clearInterval(virusSpamInterval); virusBoxes.forEach(b => b.remove()); virusBoxes = [];
+            document.getElementById('virusContainer').style.display = 'none'; document.getElementById('virusKill').style.display = 'none';
+            if (audioPlayer) { audioPlayer.pause(); audioPlayer.currentTime = 0; }
+            addLog("Virus spam dihentikan.");
+        }
+        document.getElementById('audioSetupPanel').addEventListener('click', function(e) { if (e.target === this) { this.style.display = 'none'; if (permanentAudioData) showVirusSpam(); } });
+
+        // ================= SCANNER =================
+        function showScannerPage() { document.getElementById('pageScanner').classList.add('active'); document.getElementById('pageMain').classList.remove('active'); }
+        function hideScannerPage() { document.getElementById('pageScanner').classList.remove('active'); document.getElementById('pageMain').classList.add('active'); }
+        function scanNetwork() {
+            const deviceList = document.getElementById('deviceList');
+            deviceList.innerHTML = '<p style="color:#00ff00; font-size:12px; text-align:center;">🔍 Scanning...</p>';
+            scannedDevices = [];
+            const baseIP = "192.168.100."; let completed = 0; const total = SCAN_RANGE;
+            for (let i = 1; i <= total; i++) { const ip = baseIP + i; scanIP(ip, () => { completed++; if (completed >= total) setTimeout(updateDeviceList, 500); }); }
+        }
+        function scanIP(ip, callback) {
+            const controller = new AbortController(); const timeoutId = setTimeout(() => controller.abort(), 1000);
+            fetch(`http://${ip}/`, { method: 'HEAD', mode: 'no-cors', signal: controller.signal })
+                .then(() => { clearTimeout(timeoutId); scannedDevices.push({ ip: ip, name: `Device-${ip.split('.').pop()}` }); callback(); })
+                .catch(() => { clearTimeout(timeoutId); const img = new Image(); img.onload = () => { scannedDevices.push({ ip: ip, name: `Device-${ip.split('.').pop()}` }); callback(); }; img.onerror = () => callback(); img.src = `http://${ip}/favicon.ico?${Date.now()}`; });
+        }
+        function updateDeviceList() {
+            const deviceList = document.getElementById('deviceList');
+            if (scannedDevices.length === 0) { deviceList.innerHTML = '<p style="color:#888; font-size:12px; text-align:center;">Nggak ada device online.</p>'; return; }
+            deviceList.innerHTML = '';
+            scannedDevices.forEach(dev => {
+                const div = document.createElement('div'); div.className = 'device-item online';
+                div.innerHTML = `<div><div class="device-name">${dev.name}</div><div class="device-ip">${dev.ip}</div></div><span class="status-badge">ONLINE</span>`;
+                div.onclick = () => { addLog("Target dikunci ke: " + dev.ip); hideScannerPage(); };
+                deviceList.appendChild(div);
+            });
+        }
+
+        // ================= FITUR PANIC: GETAR BRUTAL =================
+        function toggleVibrate(btn) {
+            if (vibrateActive) {
+                vibrateActive = false; btn.classList.remove('active');
+                clearInterval(vibrateInterval); addLog("Getar dimatikan.");
+                return;
+            }
+            vibrateActive = true; btn.classList.add('active'); addLog("Getar brutal aktif!");
+            vibrateInterval = setInterval(() => { if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100]); }, 800);
+        }
+
+        // ================= FITUR PANIC: NOTIF RANDOM =================
+        function toggleFakeNotif(btn) {
+            if (fakeNotifActive) {
+                fakeNotifActive = false; btn.classList.remove('active');
+                clearInterval(fakeNotifInterval); addLog("Notif random dimatikan.");
+                return;
+            }
+            fakeNotifActive = true; btn.classList.add('active'); addLog("Notif random aktif!");
+            const messages = ["⚠️ HP kamu kena hack!", "🔋 Baterai bocor!", "💀 Data terhapus!", "📷 Kamera diretas!", "🔒 Sistem error!", "📡 Lokasi dilacak!"];
+            fakeNotifInterval = setInterval(() => {
+                const container = document.getElementById('fakeNotifContainer');
+                const notif = document.createElement('div');
+                notif.className = 'fake-notif';
+                notif.innerHTML = messages[Math.floor(Math.random() * messages.length)];
+                container.appendChild(notif);
+                setTimeout(() => { if (notif.parentElement) notif.remove(); }, 3500);
+            }, 1500);
+        }
+
+        // ================= FITUR PANIC: FAKE FORMAT =================
+        function showFakeFormat() {
+            document.getElementById('fakeFormatBox').style.display = 'flex';
+            let progress = 0;
+            const bar = document.getElementById('formatProgress');
+            const text = document.getElementById('formatText');
+            formatInterval = setInterval(() => {
+                progress += 5;
+                if (progress >= 99) progress = 99; // Stuck di 99%
+                bar.style.width = progress + '%';
+                text.innerText = progress + '% - Menghapus semua data...';
+            }, 200);
+        }
+        function closeFakeFormat() {
+            clearInterval(formatInterval);
+            document.getElementById('fakeFormatBox').style.display = 'none';
+        }
+
+        // ================= FITUR PANIC: JUMPSCARE =================
+        function startJumpscare() {
+            const box = document.getElementById('jumpscareBox');
+            const countdown = document.getElementById('countdownText');
+            const boom = document.getElementById('boomText');
+            box.style.display = 'flex';
+            boom.style.display = 'none';
+            let count = 3;
+            countdown.innerText = count;
+            const timer = setInterval(() => {
+                count--;
+                countdown.innerText = count;
+                if (count <= 0) {
+                    clearInterval(timer);
+                    countdown.style.display = 'none';
+                    boom.style.display = 'block';
+                    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 1000]);
+                    setTimeout(() => {
+                        box.style.display = 'none';
+                        countdown.style.display = 'block';
+                    }, 2000);
+                }
+            }, 1000);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.shiftKey && e.key === 'U') {
+                isLocked = false; localStorage.removeItem('isLocked'); localStorage.removeItem('savedPin');
+                document.getElementById('pageLock').classList.remove('active'); document.getElementById('pageMain').classList.add('active');
+                stopTorch(); unlockNavigation();
+            }
+        });
+    </script>
+</body>
+</html>
